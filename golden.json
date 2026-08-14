@@ -1,0 +1,365 @@
+{
+  "_comment": "Hand-traced expected final state for each test program. Derived from the LC-3b ISA by hand, NOT captured from the RTL. Registers are R0-R7. cc is N/Z/P. pc is the address the core freezes at when HALT is detected (this core does not advance past HALT). memory keys are byte addresses, values are the 16-bit word stored there.",
+  "test21": {
+    "desc": "shift ops: LSHF, RSHFA, RSHFL",
+    "registers": [
+      "0x0000",
+      "0x0005",
+      "0xFFF3",
+      "0xC000",
+      "0xFFFF",
+      "0x0003",
+      "0x0000",
+      "0x0000"
+    ],
+    "cc": "P",
+    "pc": "0x300C",
+    "memory": {}
+  },
+  "test22": {
+    "desc": "branch conditions; registers cannot distinguish pass from fail, PC is the real assertion",
+    "registers": [
+      "0x0000",
+      "0x0000",
+      "0x0003",
+      "0x0000",
+      "0x0000",
+      "0x0000",
+      "0x0000",
+      "0x0000"
+    ],
+    "cc": "P",
+    "pc": "0x3030",
+    "memory": {}
+  },
+  "test23": {
+    "desc": "LDW/LDB/STW/STB; the STB lane selection is only visible in memory",
+    "registers": [
+      "0x3022",
+      "0x1235",
+      "0x5679",
+      "0x0035",
+      "0x0013",
+      "0x0057",
+      "0x0000",
+      "0x0000"
+    ],
+    "cc": "P",
+    "pc": "0x3020",
+    "memory": {
+      "0x3022": "0x1335",
+      "0x3024": "0x5779"
+    }
+  },
+  "test24": {
+    "desc": "JSR/JSRR/JMP/RET; R7 is written twice, final value comes from the JSRR",
+    "registers": [
+      "0x0000",
+      "0x300C",
+      "0x3010",
+      "0x0000",
+      "0x0000",
+      "0x0000",
+      "0x0000",
+      "0x3006"
+    ],
+    "cc": "Z",
+    "pc": "0x3010",
+    "memory": {}
+  },
+  "test25": {
+    "desc": "logic ops; NOT is XOR with 0xFFFF via sign-extended imm5, XOR uses the register path",
+    "registers": [
+      "0x0000",
+      "0x0007",
+      "0xFFF8",
+      "0x000F",
+      "0x0008",
+      "0x0000",
+      "0x0000",
+      "0x0000"
+    ],
+    "cc": "P",
+    "pc": "0x300A",
+    "memory": {}
+  },
+  "test26": {
+    "desc": "LDB sign extension on both byte lanes",
+    "registers": [
+      "0x3008",
+      "0xFFFF",
+      "0xFFFF",
+      "0x0000",
+      "0x0000",
+      "0x0000",
+      "0x0000",
+      "0x0000"
+    ],
+    "cc": "N",
+    "pc": "0x3006",
+    "memory": {}
+  },
+  "test30": {
+    "desc": "ALU reg-reg and imm5 ops: sign extension at both imm5 extremes, XOR/NOT, unsigned wrap",
+    "registers": [
+      "0x0000",
+      "0x000F",
+      "0xFFF0",
+      "0xFFFF",
+      "0x0000",
+      "0xFFFF",
+      "0x0000",
+      "0xFFFF"
+    ],
+    "cc": "N",
+    "pc": "0x3010",
+    "memory": {}
+  },
+  "test31": {
+    "desc": "LDW/LDB addressing: offset6 word-scaling vs byte, both byte lanes, load sign extension and CC",
+    "registers": [
+      "0x3010",
+      "0x8001",
+      "0x7FFF",
+      "0x0001",
+      "0xFF80",
+      "0xFFFF",
+      "0x007F",
+      "0x0000"
+    ],
+    "cc": "P",
+    "pc": "0x300E",
+    "memory": {}
+  },
+  "test32": {
+    "desc": "STW/STB lane selection and store-then-load; stores must leave CC untouched",
+    "registers": [
+      "0x3018",
+      "0xFFFF",
+      "0x000A",
+      "0x000F",
+      "0x0F0A",
+      "0x0000",
+      "0x0000",
+      "0x0000"
+    ],
+    "cc": "P",
+    "pc": "0x3016",
+    "memory": {
+      "0x3018": "0x0F0A",
+      "0x301A": "0x0F0A"
+    }
+  },
+  "test33": {
+    "desc": "counted loop, backward branch, pointer walk, signed accumulate to exactly zero",
+    "registers": [
+      "0x3020",
+      "0x0000",
+      "0x0000",
+      "0x0004",
+      "0x0000",
+      "0x0000",
+      "0x0000",
+      "0x0000"
+    ],
+    "cc": "Z",
+    "pc": "0x3014",
+    "memory": {}
+  },
+  "test34": {
+    "desc": "nested JSR/JSRR/RET; R7 saved and restored by hand across the inner call",
+    "registers": [
+      "0x000A",
+      "0x000A",
+      "0x0000",
+      "0x0000",
+      "0x3016",
+      "0x3006",
+      "0x3010",
+      "0x3006"
+    ],
+    "cc": "P",
+    "pc": "0x3008",
+    "memory": {}
+  },
+  "test35": {
+    "desc": "branch NOT-taken fall-through for every polarity in all three CC states",
+    "registers": [
+      "0x0000",
+      "0x0000",
+      "0x0001",
+      "0xFFFF",
+      "0x0007",
+      "0x0000",
+      "0x0000",
+      "0x0000"
+    ],
+    "cc": "P",
+    "pc": "0x301C",
+    "memory": {}
+  },
+  "test36": {
+    "desc": "shift edge cases: amount 0 and 15, RSHFA sign fill vs RSHFL zero fill, src==dst",
+    "registers": [
+      "0xFFFF",
+      "0xFFFF",
+      "0x0001",
+      "0xFFFF",
+      "0x8000",
+      "0x4000",
+      "0x0001",
+      "0x00FF"
+    ],
+    "cc": "P",
+    "pc": "0x3016",
+    "memory": {}
+  },
+  "test37": {
+    "desc": "reverse block copy: interleaved LDW/STW, ascending and descending pointers, source preserved",
+    "registers": [
+      "0x3020",
+      "0x301E",
+      "0x0000",
+      "0x4444",
+      "0x0000",
+      "0x0000",
+      "0x0000",
+      "0x0000"
+    ],
+    "cc": "Z",
+    "pc": "0x3016",
+    "memory": {
+      "0x3020": "0x4444",
+      "0x3022": "0x3333",
+      "0x3024": "0x2222",
+      "0x3026": "0x1111"
+    }
+  },
+  "test38": {
+    "desc": "byte store preserves the untouched byte of the word; load of zero sets Z",
+    "registers": [
+      "0x3016",
+      "0xFFFF",
+      "0xAAFF",
+      "0xFFAA",
+      "0x0000",
+      "0x00FF",
+      "0x0000",
+      "0x0000"
+    ],
+    "cc": "Z",
+    "pc": "0x3014",
+    "memory": {
+      "0x3016": "0x00FF"
+    }
+  },
+  "test39": {
+    "desc": "8-word strided write pass then read-back sum pass over the same region (cache RAW pattern)",
+    "registers": [
+      "0x3038",
+      "0x0000",
+      "0x0018",
+      "0x0000",
+      "0x3038",
+      "0x006C",
+      "0x0018",
+      "0x0000"
+    ],
+    "cc": "Z",
+    "pc": "0x3026",
+    "memory": {
+      "0x3028": "0x0003",
+      "0x302A": "0x0006",
+      "0x302C": "0x0009",
+      "0x302E": "0x000C",
+      "0x3030": "0x000F",
+      "0x3032": "0x0012",
+      "0x3034": "0x0015",
+      "0x3036": "0x0018"
+    }
+  },
+  "test40": {
+    "desc": "clean eviction: three same-set lines, victim is never dirty so writeback must not fire",
+    "registers": [
+      "0x3100",
+      "0x3140",
+      "0x3180",
+      "0xAAAA",
+      "0xBBBB",
+      "0xCCCC",
+      "0xAAAA",
+      "0x0000"
+    ],
+    "cc": "N",
+    "pc": "0x300E",
+    "memory": {},
+    "cache": {
+      "hits": 0,
+      "misses": 4
+    }
+  },
+  "test41": {
+    "desc": "DIRTY eviction: store, evict, read back -- the only detector for a wrong writeback address",
+    "registers": [
+      "0x3100",
+      "0x3140",
+      "0x3180",
+      "0x000F",
+      "0x2222",
+      "0x3333",
+      "0x000F",
+      "0x0000"
+    ],
+    "cc": "P",
+    "pc": "0x3012",
+    "memory": {
+      "0x3100": "0x000F"
+    },
+    "cache": {
+      "hits": 0,
+      "misses": 4
+    }
+  },
+  "test42": {
+    "desc": "LRU picks the right victim: A,B,A then C must evict B and leave A resident",
+    "registers": [
+      "0x3100",
+      "0x3140",
+      "0x3180",
+      "0x1111",
+      "0x2222",
+      "0x1111",
+      "0x3333",
+      "0x1111"
+    ],
+    "cc": "P",
+    "pc": "0x3010",
+    "memory": {},
+    "cache": {
+      "hits": 2,
+      "misses": 3
+    }
+  },
+  "test43": {
+    "desc": "byte store survives eviction: STB merge must be carried by the writeback intact",
+    "registers": [
+      "0x3100",
+      "0x3140",
+      "0x3180",
+      "0x0005",
+      "0x2222",
+      "0x3333",
+      "0xF005",
+      "0x0000"
+    ],
+    "cc": "N",
+    "pc": "0x3012",
+    "memory": {
+      "0x3100": "0xF005"
+    },
+    "cache": {
+      "hits": 0,
+      "misses": 4
+    }
+  }
+}
