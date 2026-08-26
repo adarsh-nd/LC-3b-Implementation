@@ -15,34 +15,41 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent
 
 
+# sign-extend a bits-wide two's complement field to a Python int
 def sext(val, bits):
     if val & (1 << (bits - 1)):
         return val - (1 << bits)
     return val
 
 
+# wrap to 16 bits, since the hardware silently truncates
 def to16(v):
     return v & 0xFFFF
 
 
+# a whole LC-3b in one object: 8 registers, PC, condition codes and a flat
+# byte memory. no cache and no timing, because this model answers "what should
+# the final state be", not "how many cycles did it take".
 class Machine:
-    def __init__(self, words):
+    def __init__(self, words, start_pc=0x3000):
         # byte-addressable memory, little endian
         self.mem = {}
         for widx, val in words.items():
             self.mem[widx * 2] = val & 0xFF
             self.mem[widx * 2 + 1] = (val >> 8) & 0xFF
         self.reg = [0] * 8
-        self.pc = 0x3000
+        self.pc = start_pc
         self.cc = "Z"
         self.halted = False
 
+    # byte access. memory is little endian, so the low byte sits at the lower address
     def rb(self, a):
         return self.mem.get(a & 0xFFFF, 0)
 
     def wb(self, a, v):
         self.mem[a & 0xFFFF] = v & 0xFF
 
+    # word access, always to an even address
     def rw(self, a):
         a &= 0xFFFE
         return self.rb(a) | (self.rb(a + 1) << 8)
@@ -52,6 +59,8 @@ class Machine:
         self.wb(a, v & 0xFF)
         self.wb(a + 1, (v >> 8) & 0xFF)
 
+    # N/Z/P are set from the value written to a destination register,
+    # interpreted as a signed 16-bit integer
     def setcc(self, v):
         v = to16(v)
         if v == 0:
@@ -61,6 +70,8 @@ class Machine:
         else:
             self.cc = "P"
 
+    # execute one instruction: fetch at PC, increment past it, then decode on
+    # the top four bits and act. mirrors the ISA description, not the RTL.
     def step(self):
         ir = self.rw(self.pc)
         op = (ir >> 12) & 0xF
@@ -146,6 +157,7 @@ class Machine:
 
         self.pc = npc
 
+    # run to HALT, with a ceiling so a runaway program fails instead of hanging
     def run(self, limit=500):
         n = 0
         while not self.halted and n < limit:
@@ -156,19 +168,43 @@ class Machine:
         return n
 
 
+# read the assembler's output: @<word index> sets the load address, every
+# other token is one 16-bit word. returns the image and the entry PC.
 def parse_hex(path):
-    words, idx = {}, 0
+    """Returns the word image plus the entry point.
+
+    The first @ directive is the program's first .ORIG, which is where
+    execution starts. Programs written for a second core originate somewhere
+    other than x3000, so the reset vector cannot be assumed."""
+    words, idx, first = {}, 0, None
     for tok in path.read_text().split():
         if tok.startswith("@"):
             idx = int(tok[1:], 16)
+            if first is None:
+                first = idx
         else:
             words[idx] = int(tok, 16)
             idx += 1
-    return words
+    return words, (first * 2 if first is not None else 0x3000)
 
+
+def find_program(name):
+    """Locate <name>.asm under programs/.
+
+    Programs live in one of two places: test_inventory/ holds the suite that
+    ships with the project, user_tests/ is where you put your own. Both are
+    searched so a program registered in golden.json works from either.
+    """
+    for sub in ("test_inventory", "user_tests"):
+        p = ROOT / "programs" / sub / f"{name}.asm"
+        if p.exists():
+            return p
+    raise FileNotFoundError(
+        f"{name}.asm not found in programs/test_inventory or programs/user_tests"
+    )
 
 def assemble(name):
-    asm = ROOT / "test_cases" / f"{name}.asm"
+    asm = find_program(name)
     subprocess.run(["python3", str(ROOT / "assembler.py"), str(asm)],
                    check=True, cwd=str(ROOT), capture_output=True)
     out = ROOT / "sim" / f"{name}.hex"
@@ -182,11 +218,11 @@ def main():
     result = {}
     for name in names:
         hexf = assemble(name)
-        words = parse_hex(hexf)
-        m = Machine(words)
+        words, start_pc = parse_hex(hexf)
+        m = Machine(words, start_pc)
         cycles = m.run()
         # report every word that differs from the initial image
-        init = Machine(words)
+        init = Machine(words, start_pc)
         changed = {}
         for widx in sorted(words):
             addr = widx * 2

@@ -16,6 +16,7 @@ assign RdData1 = registers[RdAdd1];
 assign RdData2 = registers[RdAdd2];
 assign RdData3 = registers[RdAdd3];
 
+//Register Updates
 always_ff @(posedge clk) begin
     if(reset)
         for(int i = 0; i < 8; i++)

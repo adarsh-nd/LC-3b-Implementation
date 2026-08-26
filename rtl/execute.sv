@@ -26,6 +26,7 @@ logic [15:0] addr_a;
 logic [2:0] CC_result;
 
 always_comb begin
+    //Steering Bit ALU Behavior
     if(steer)
         alu_b = {{11{imm[4]}}, imm};
     else
@@ -36,11 +37,24 @@ always_comb begin
     else
         addr_a = rd_data1;
 end
+//ALU Instantiation
+alu alu_inst(
+    .A(rd_data1), 
+    .B(alu_b), 
+    .op(alu_op), 
+    .CC(CC_result), 
+    .result(alu_result)
+);
 
-alu alu_inst(.A(rd_data1), .B(alu_b), .op(alu_op), .CC(CC_result), .result(alu_result));
+//Address ALU Instantiation
+addr_alu addr_inst(
+    .addr1(addr_a), 
+    .addr2(offset), 
+    .lshf(lshf), 
+    .result(addr_result)
+);
 
-addr_alu addr_inst(.addr1(addr_a), .addr2(offset), .lshf(lshf), .result(addr_result));
-
+//CC, PC, and ALU Updates
 always_comb begin
     new_CC = CC;
     new_PC = PC + 2;

@@ -11,9 +11,11 @@ RTL_SOURCES = $(PWD)/rtl/addr_alu.sv \
               $(PWD)/rtl/register_file.sv \
               $(PWD)/rtl/execute.sv \
               $(PWD)/rtl/mem_access.sv \
+              $(PWD)/rtl/coherence_bus.sv \
               $(PWD)/rtl/cache_control.sv \
               $(PWD)/rtl/cache.sv \
-              $(PWD)/rtl/core.sv
+              $(PWD)/rtl/core.sv \
+              $(PWD)/rtl/multicore.sv
 
 TB_SOURCES  = $(PWD)/tb/main_memory.sv \
               $(PWD)/tb/tb_top.sv
@@ -21,6 +23,6 @@ TB_SOURCES  = $(PWD)/tb/main_memory.sv \
 VERILOG_SOURCES = $(RTL_SOURCES) $(TB_SOURCES)
 
 TOPLEVEL = tb_top
-MODULE = tests.test_core,tests.test_golden
+MODULE = verification.test_core,verification.test_golden,verification.test_multicore
 
 include $(shell cocotb-config --makefiles)/Makefile.sim

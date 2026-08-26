@@ -15,5 +15,5 @@ async def test_reset(dut):
     await RisingEdge(dut.clk)
     
     # check PC is 0x3000 after reset
-    pc = dut.cpu.PC.value
+    pc = dut.core.c_a.PC.value
     assert pc == 0x3000, f"PC expected 0x3000, got {pc}"

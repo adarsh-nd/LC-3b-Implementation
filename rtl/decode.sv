@@ -16,6 +16,7 @@ module decode(
     output logic size
 );
 
+//Bit Assignments
 assign sr1 = instruction[8:6];
 assign sr2 = instruction[2:0];
 assign dr = instruction[11:9];
@@ -24,6 +25,7 @@ assign opcode = instruction[15:12];
 assign imm = instruction[4:0];
 assign shf = instruction[5:4];
 
+//Offsets of differing lengths that depend on the instruction
 logic [3:0] off4;
 logic [5:0] off6;
 logic [7:0] off8;
@@ -37,6 +39,7 @@ assign off9 = instruction[8:0];
 assign off11 = instruction[10:0];
 
 always_comb begin
+    //Default Values
     alu_op = 2'b11;
     lshf = 0;
     offset = 16'b0;
@@ -44,6 +47,8 @@ always_comb begin
     reg_wr_en = 0;
     mem_rd_en = 0;
     mem_wr_en = 0;
+
+    //Opcode Case that determines Instruction Behavior
     case(opcode)
         4'b0000: begin
             offset = {{7{off9[8]}}, off9};

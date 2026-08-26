@@ -10,6 +10,7 @@ EMPTY_LINE = 2
 
 label_table = {}
 
+# LC-3b literals carry their base as a prefix: # decimal, x hex
 def to_num(s):
     s = s.strip()
     if s.startswith('#'):
@@ -51,6 +52,7 @@ def parse_line(line):
 
     return (label, opcode, arg1, arg2, arg3, arg4)
 
+# used by the parser to decide whether the first token is a label or an opcode
 def is_opcode(op):
     return op in {"add", 
                   "and", 
@@ -126,9 +128,11 @@ def isNum(n):
 def isEmpty(a):
     return a == ""
 
+# low l bits set, for truncating an immediate to its field width
 def mask(l):
     return (1 << l) - 1
 
+# the n/z/p condition bits live in instruction[11:9], one bit each
 def brSelect(br):
     match br:
         case "brp":
@@ -153,6 +157,9 @@ def brSelect(br):
 def registerDecode(reg):
     return int(reg[1])
 
+# pass one: walk the program tracking the address of each line and record
+# where every label lands. nothing is encoded yet, because a forward branch
+# cannot be resolved until its target address is known.
 def firstPass(lines):
     currAdd = 0
     for line in lines:
@@ -169,6 +176,8 @@ def firstPass(lines):
             else:
                 break
 
+# pass two: encode each line into a 16-bit word, now that label_table can
+# resolve any symbol the first pass found
 def secondPass(lines, f):
     currAdd = 0
     for line in lines:
@@ -187,6 +196,8 @@ def secondPass(lines, f):
                     f.write(f"{to_num(arg1):04X}\n") 
                 else:
                     f.write(f"{label_table[arg1]:04X}\n") 
+            # instructions with no operands are fixed encodings, so they are
+            # emitted directly rather than assembled field by field
             elif(opc == "ret"):
                 f.write(f"{0xC1C0:04X}\n") 
             elif(opc == "rti"):
@@ -215,6 +226,8 @@ def secondPass(lines, f):
                         else:
                             immLength = 9
                     else:
+                        # PC-relative offset. the machine adds to the INCREMENTED
+                        # PC (currAdd + 2), and offsets count words not bytes
                         imm = (label_table[arg1] - currAdd - 2) // 2
                         if op_num == 0:
                             immLength = 9
@@ -250,6 +263,7 @@ def secondPass(lines, f):
                         f.write(f"{((op_num << 12) | (dr << 9) | (sr << 6) | sr2):04X}\n") 
                     else:
                         base = ((op_num << 12) | (dr << 9) | (sr << 6))
+                        # SHF picks its direction and fill from bits [5:4]
                         if op_num == 13:
                             shift = 0
                             if opc == "rshfl":
@@ -259,6 +273,7 @@ def secondPass(lines, f):
                             immLength = 4
                             imm = (to_num(arg3) & mask(immLength))
                             f.write(f"{(base | (shift << 4) | imm):04X}\n") 
+                        # ADD / AND / XOR set bit 5 to mark the imm5 form
                         elif op_num == 1 or op_num == 5 or op_num == 9:
                             immLength = 5
                             imm = (to_num(arg3)) & mask(immLength)
@@ -267,7 +282,7 @@ def secondPass(lines, f):
                             immLength = 6
                             imm = (to_num(arg3) & mask(immLength))
                             f.write(f"{base | imm:04X}\n") 
-            currAdd += 2
+            currAdd += 2   # every LC-3b instruction is two bytes
 
 def main():
     filename = sys.argv[1]

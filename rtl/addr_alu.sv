@@ -6,6 +6,7 @@ module addr_alu(
 );
 
 always_comb begin
+    //multiplies offset by 2 for word offset instructions
     if(lshf)
         result = addr1 + (addr2 << 1);
     else

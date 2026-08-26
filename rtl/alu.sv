@@ -7,14 +7,16 @@ module alu(
 );
 
 always_comb begin
-    case(op)
+    //case depending on the operation
+    case(op) 
         2'b00: result = A + B;
         2'b01: result = A & B;
         2'b10: result = A ^ B;
         default: result = A;
     endcase
 
-    if(result == 0)
+    //CC bits set
+    if(result == 0) 
         CC = 3'b010;
     else if(result[15] == 0)
         CC = 3'b001;

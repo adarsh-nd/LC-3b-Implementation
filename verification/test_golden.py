@@ -15,11 +15,19 @@ MAX_CYCLES = 5000
 
 
 # ---- DUT signal paths -------------------------------------------------------
-# Main memory lives outside the CPU, so the toplevel is tb_top: cpu + memory.
-# Everything that reaches into the design goes through these so a future
-# hierarchy change touches one place.
+# Hierarchy is tb_top -> multicore -> two cores, each with its own cache, plus
+# main_memory alongside. Everything that reaches into the design goes through
+# these, so a hierarchy change touches one place.
+#
+# These tests are single-core programs, so cpu() and cache() mean core A. Core
+# B exists in the design but has no program loaded, and the accessors for it
+# are here for the coherence tests to use.
 def cpu(dut):
-    return dut.cpu
+    return dut.core.c_a
+
+
+def cpu_b(dut):
+    return dut.core.c_b
 
 
 def memory(dut):
@@ -27,7 +35,11 @@ def memory(dut):
 
 
 def cache(dut):
-    return dut.cpu.c1
+    return dut.core.c_a.c1
+
+
+def cache_b(dut):
+    return dut.core.c_b.c1
 # -----------------------------------------------------------------------------
 
 # Cache geometry, mirrored from rtl/cache.sv. Kept here rather than hard-coded
@@ -37,10 +49,25 @@ SETS = 4
 LINE_BYTES = 16
 
 # ---- adjust this if your assembler's CLI differs ----------------------------
+def find_program(name):
+    """Locate <name>.asm under programs/.
+
+    Programs live in one of two places: test_inventory/ holds the suite that
+    ships with the project, user_tests/ is where you put your own. Both are
+    searched so a program registered in golden.json works from either.
+    """
+    for sub in ("test_inventory", "user_tests"):
+        p = ROOT / "programs" / sub / f"{name}.asm"
+        if p.exists():
+            return p
+    raise FileNotFoundError(
+        f"{name}.asm not found in programs/test_inventory or programs/user_tests"
+    )
+
 def assemble(name):
     """assembler.py takes only the input path and always writes ./output.hex,
     so run it from the project root and copy the result to sim/<name>.hex."""
-    asm = ROOT / "test_cases" / f"{name}.asm"
+    asm = find_program(name)
     out_dir = ROOT / "sim"
     out_dir.mkdir(exist_ok=True)
     hexf = out_dir / f"{name}.hex"
@@ -91,7 +118,8 @@ def read_word(dut, byte_addr):
     word_sel = (byte_addr >> 1) % (LINE_BYTES // 2)
 
     for way in range(WAYS):
-        if int(c.valid[way][set_idx].value) and int(c.tag[way][set_idx].value) == tag:
+        # state != I means the line is present, whatever its coherence state
+        if int(c.state[way][set_idx].value) != 0 and int(c.tag[way][set_idx].value) == tag:
             line = int(c.data[way][set_idx].value)
             return (line >> (word_sel * 16)) & 0xFFFF
 
@@ -129,6 +157,12 @@ async def run_program(dut, name):
 
     dut.reset.value = 0
 
+    # Wait on core A only. These programs are loaded at core A's reset vector;
+    # core B starts at x4000 where nothing was loaded, so it walks through
+    # zeroed memory forever and never halts. Zeroes decode as a
+    # never-taken branch, so it issues no data accesses and cannot disturb the
+    # test -- but waiting for it would hang. Coherence tests, which load a
+    # program for both cores, wait on both.
     cycles = 0
     while cycles < MAX_CYCLES:
         await RisingEdge(dut.clk)

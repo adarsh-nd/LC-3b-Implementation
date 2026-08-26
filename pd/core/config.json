@@ -1,0 +1,22 @@
+{
+  "DESIGN_NAME": "core",
+  "VERILOG_FILES": [
+    "dir::../../rtl/addr_alu.sv",
+    "dir::../../rtl/alu.sv",
+    "dir::../../rtl/fetch.sv",
+    "dir::../../rtl/decode.sv",
+    "dir::../../rtl/register_file.sv",
+    "dir::../../rtl/execute.sv",
+    "dir::../../rtl/mem_access.sv",
+    "dir::../../rtl/cache_control.sv",
+    "dir::../../rtl/cache.sv",
+    "dir::../../rtl/core.sv"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 36,
+  "PDK": "sky130A",
+
+  "FP_SIZING": "absolute",
+  "DIE_AREA": [0, 0, 440, 440],
+  "FP_PIN_ORDER_CFG": "dir::pin_order.cfg"
+}
